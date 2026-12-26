@@ -8,20 +8,33 @@ A closed delivery tour can be improved by a fast heuristic, but a small exact so
 
 The route model starts from a depot, uses nearest-neighbour ordering and improves it with 2-opt reversals. The independent Held-Karp solver stores best cost/path for every visited-stop bitmask and final stop, then chooses the cheapest return to the depot. Exact distances are reported separately from heuristic results.
 
+### Heuristic tour and exact Held-Karp reference
+
+The route model compares the heuristic and exact solutions separately; the exact solver is deliberately bounded to 12 non-depot stops.
+
 ```mermaid
 flowchart TD
-    A["Depot and Cartesian stops"]
-    B["Build nearest-neighbour and 2-opt tour"]
-    C["Solve small tours via Held-Karp"]
-    D["Heuristic and exact route report"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    A["Depot and Cartesian stop set"] --> B["Nearest-neighbour initial tour"]
+    B --> C["Evaluate 2-opt segment reversals"]
+    C --> D{"Shorter route found?"}
+    D -->|Yes| E["Adopt improved tour"]
+    E --> C
+    D -->|No| F["Verify closed heuristic tour"]
+    A --> G{"At most 12 non-depot stops?"}
+    G -->|No| X["Reject oversized exact-solver input"]
+    G -->|Yes| H{"Any stops?"}
+    H -->|No| I["Return zero-distance depot tour"]
+    H -->|Yes| J["Initialize singleton subset costs"]
+    J --> K["Extend visited subsets and end-stop states"]
+    K --> L["Select best cost predecessor for each state"]
+    L --> M{"All subset sizes processed?"}
+    M -->|No| K
+    M -->|Yes| N["Choose minimum cost including return to depot"]
+    N --> O["Exact tour result"]
+    I --> O
+    O --> P["Report heuristic and exact tours"]
+    F --> P
 ```
-
-The two branches use the same input. `exact_tour.py` contributes its own findings to the report assembled by `route_report.py`, so the results can be inspected side by side.
 
 ## Getting started
 
